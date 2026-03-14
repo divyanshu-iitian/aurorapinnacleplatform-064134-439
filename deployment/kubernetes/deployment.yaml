@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aurora-pinnacle-platform
+  labels:
+    app: aurora-pinnacle-platform
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aurora-pinnacle-platform
+  template:
+    metadata:
+      labels:
+        app: aurora-pinnacle-platform
+    spec:
+      containers:
+      - name: aurora-pinnacle-platform
+        image: aurora-pinnacle-platform:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: CONFIG_FILE
+          value: /app/config/config.yaml
+        resources:
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+          requests:
+            memory: "512Mi"
+            cpu: "300m"
+      volumes:
+      - name: config-volume
+        configMap:
+          name: aurora-pinnacle-platform-config
+      - name: data-volume
+        persistentVolumeClaim:
+          claimName: aurora-pinnacle-platform-data
+      volumeMounts:
+      - name: config-volume
+        mountPath: /app/config
+      - name: data-volume
+        mountPath: /app/data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aurora-pinnacle-platform-service
+  labels:
+    app: aurora-pinnacle-platform
+spec:
+  selector:
+    app: aurora-pinnacle-platform
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: ClusterIP
